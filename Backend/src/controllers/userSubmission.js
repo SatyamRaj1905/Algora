@@ -188,4 +188,18 @@ const submitCode = async (req, res) => {
     }
 };
 
-module.exports = { runCode, submitCode };
+const getSubmissionHistory = async (req, res) => {
+    try {
+        const submissions = await Submission.find({ userId: req.result._id })
+            .select("problemId language status runtime testCasesPassed testCasesTotal createdAt")
+            .populate("problemId", "title difficulty")
+            .sort({ createdAt: -1 })
+            .limit(100);
+
+        return res.status(200).json(submissions);
+    } catch (error) {
+        return res.status(getErrorStatus(error)).json(formatExecutionError(error));
+    }
+};
+
+module.exports = { runCode, submitCode, getSubmissionHistory };

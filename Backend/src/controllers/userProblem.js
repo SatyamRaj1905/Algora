@@ -194,7 +194,43 @@ const getProblemById = async (req, res) => {
             return res.status(404).json({ message: "Problem not found." });
         }
 
-        // Hidden cases and reference solutions must never be sent to a contestant.
+        // Hidden cases and reference solutions must never be sent to a user.
+        return res.status(200).json(problem);
+    } catch (error) {
+        return sendControllerError(res, error);
+    }
+};
+
+const getProblemSolution = async (req, res) => {
+    try {
+        const problem = await Problem.findById(req.params.id)
+            .select("_id title referenceSolution");
+
+        if (!problem) {
+            return res.status(404).json({ message: "Problem not found." });
+        }
+
+        return res.status(200).json({
+            problemId: problem._id,
+            title: problem.title,
+            solutions: problem.referenceSolution.map((solution) => ({
+                language: solution.language,
+                completeCode: solution.completeCode,
+            })),
+        });
+    } catch (error) {
+        return sendControllerError(res, error);
+    }
+};
+
+const getAdminProblemById = async (req, res) => {
+    try {
+        const problem = await Problem.findById(req.params.id);
+
+        if (!problem) {
+            return res.status(404).json({ message: "Problem not found." });
+        }
+
         return res.status(200).json(problem);
     } catch (error) {
         return sendControllerError(res, error);
@@ -249,6 +285,8 @@ module.exports = {
     updateProblem,
     deleteProblem,
     getProblemById,
+    getProblemSolution,
+    getAdminProblemById,
     getAllProblem,
     solvedAllProblembyUser,
     submittedProblem,

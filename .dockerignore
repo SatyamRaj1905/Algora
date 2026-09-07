@@ -1,0 +1,25 @@
+# Git and editor metadata
+.git
+.gitignore
+.agents
+.codex
+.superdesign
+.vscode
+.idea
+.DS_Store
+
+# Dependencies and generated files are rebuilt inside the image
+**/node_modules
+**/dist
+**/test
+**/*.log
+
+# Never copy local secrets into a Docker image
+**/.env
+**/.env.*
+
+# Development-only documentation
+Backend/postman.md
+multiplelang.md
+setup.md
+deploy.md

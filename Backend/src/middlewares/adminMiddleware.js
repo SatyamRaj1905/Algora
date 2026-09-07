@@ -19,7 +19,7 @@ const adminMiddleware = async (req,res,next)=>{
 
         const result = await User.findById(_id);
 
-        if(payload.role!='admin')
+        if(payload.role !== 'admin' || result?.role !== 'admin')
             throw new Error("Invalid Token");
 
         if(!result){

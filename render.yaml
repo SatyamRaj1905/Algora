@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: algora-full-stack
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    plan: free
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DB_CONNECT_STRING
+        sync: false
+      - key: JWT_KEY
+        generateValue: true
+      - key: REDIS_URL
+        sync: false

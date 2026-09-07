@@ -1,11 +1,13 @@
 const express = require("express");
-const { runCode, submitCode } = require("../controllers/userSubmission");
+const { runCode, submitCode, getSubmissionHistory } = require("../controllers/userSubmission");
 const userMiddleware = require("../middlewares/usermiddleware");
 
 const submissionRouter = express.Router();
 
 // :id is the MongoDB id of the problem being run or submitted.
-submissionRouter.post("/run/:id", userMiddleware, runCode);
+// Guests may run code, but only logged-in users may submit or view history.
+submissionRouter.post("/run/:id", runCode);
 submissionRouter.post("/submit/:id", userMiddleware, submitCode);
+submissionRouter.get("/history", userMiddleware, getSubmissionHistory);
 
 module.exports = submissionRouter;

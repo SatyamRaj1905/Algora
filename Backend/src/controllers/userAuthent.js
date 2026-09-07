@@ -3,6 +3,33 @@ const validate = require('../utils/validator');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const redisClient = require('../config/redis')
+const Problem = require('../models/problem');
+const Submission = require('../models/submission');
+
+const getCookieOptions = () => ({
+    maxAge: 60 * 60 * 1000,
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+});
+
+const getSafeUser = (user) => ({
+    firstName: user.firstName,
+    lastName: user.lastName || "",
+    emailId: user.emailId,
+    _id: user._id,
+    role: user.role,
+});
+
+const sendAuthError = (res, error, defaultStatus = 400) => {
+    const isDuplicateEmail = error?.code === 11000;
+
+    return res.status(isDuplicateEmail ? 409 : defaultStatus).json({
+        message: isDuplicateEmail
+            ? "An account with this email already exists."
+            : error.message,
+    });
+};
 
 // Register
 const register = async (req, res) => {
@@ -10,29 +37,26 @@ const register = async (req, res) => {
         // Data validation through mandatory fields
         validate(req.body);
 
-        const {firstName, emailId, password} = req.body;
-        // Password hashing and encrypting
-        req.body.password = await bcrypt.hash(password, 10);
-        req.body.role = 'user'; 
-
-        const user = await User.create(req.body);
+        const {firstName, lastName, emailId, password, age} = req.body;
+        const hashedPassword = await bcrypt.hash(password, 10);
+        const user = await User.create({
+            firstName,
+            emailId,
+            password: hashedPassword,
+            role: 'user',
+            ...(lastName ? { lastName } : {}),
+            ...(age ? { age } : {}),
+        });
         const token = jwt.sign({_id:user._id , emailId:emailId, role:'user'},process.env.JWT_KEY,{expiresIn: 60*60});
-
-        const reply = {
-            firstName: user.firstName,
-            emailId: user.emailId,
-            _id: user._id,
-            role:user.role,
-        }
     
-        res.cookie('token',token,{maxAge: 60*60*1000});
+        res.cookie('token', token, getCookieOptions());
         res.status(201).json({
-            user:reply,
+            user: getSafeUser(user),
             message:"Registered Successfully"
         })
 
     } catch (error) {
-        res.status(401).send("Error:" + error);
+        return sendAuthError(res, error);
         
     }
 }
@@ -49,27 +73,23 @@ const login = async (req,res)=>{
 
         const user = await User.findOne({emailId});
 
+        if(!user)
+            throw new Error("Invalid Credentials");
+
         const match = await bcrypt.compare(password,user.password);
 
         if(!match)
             throw new Error("Invalid Credentials");
 
-        const reply = {
-            firstName: user.firstName,
-            emailId: user.emailId,
-            _id: user._id,
-            role:user.role,
-        }
-
         const token =  jwt.sign({_id:user._id , emailId:emailId, role:user.role},process.env.JWT_KEY,{expiresIn: 60*60});
-        res.cookie('token',token,{maxAge: 60*60*1000});
-        res.status(201).json({
-            user:reply,
+        res.cookie('token', token, getCookieOptions());
+        res.status(200).json({
+            user: getSafeUser(user),
             message:"Logged In Successfully"
         })
     }
     catch(err){
-        res.status(401).send("Error: "+err);
+        return sendAuthError(res, new Error("Invalid Credentials"), 401);
     }
 }
 
@@ -82,12 +102,16 @@ const logout = async(req,res)=>{
         await redisClient.set(`token:${token}`,'Blocked');
         await redisClient.expireAt(`token:${token}`,payload.exp); 
 
-        res.cookie("token",null,{expires: new Date(Date.now())});
-        res.send("Logged Out Succesfully");
+        res.clearCookie("token", {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+        });
+        res.status(200).json({ message: "Logged out successfully." });
 
     }
     catch(error){
-       res.status(503).send("Error: "+error);
+       return sendAuthError(res, error, 503);
     }
 }
 
@@ -95,19 +119,114 @@ const logout = async(req,res)=>{
 const adminRegister = async(req,res)=>{
     try{
       validate(req.body); 
-      const {firstName, emailId, password}  = req.body;
+      const {firstName, lastName, emailId, password, age}  = req.body;
+      const hashedPassword = await bcrypt.hash(password, 10);
+      const user = await User.create({
+          firstName,
+          emailId,
+          password: hashedPassword,
+          role: "admin",
+          ...(lastName ? { lastName } : {}),
+          ...(age ? { age } : {}),
+      });
 
-      req.body.password = await bcrypt.hash(password, 10);
-    //
-    
-     const user =  await User.create(req.body);
-     const token =  jwt.sign({_id:user._id , emailId:emailId, role:user.role},process.env.JWT_KEY,{expiresIn: 60*60});
-     res.cookie('token',token,{maxAge: 60*60*1000});
-     res.status(201).send("User Registered Successfully");
+      res.status(201).json({
+          user: getSafeUser(user),
+          message: "Admin registered successfully.",
+      });
     }
     catch(err){
-        res.status(400).send("Error: "+err);
+        return sendAuthError(res, err);
     }
 }
 
-module.exports = {register, login, logout, adminRegister}
+const getCurrentUser = async (req, res) => {
+    try {
+        const [submissionCount, acceptedCount, recentSubmissions] = await Promise.all([
+            Submission.countDocuments({ userId: req.result._id }),
+            Submission.countDocuments({ userId: req.result._id, status: "accepted" }),
+            Submission.find({ userId: req.result._id })
+                .select("problemId language status runtime testCasesPassed testCasesTotal createdAt")
+                .populate("problemId", "title difficulty")
+                .sort({ createdAt: -1 })
+                .limit(5),
+        ]);
+
+        return res.status(200).json({
+            user: getSafeUser(req.result),
+            stats: {
+                solved: (req.result.problemSolved || []).length,
+                submissions: submissionCount,
+                acceptedSubmissions: acceptedCount,
+            },
+            recentSubmissions,
+        });
+    } catch (error) {
+        return sendAuthError(res, error, 500);
+    }
+};
+
+const getLeaderboard = async (req, res) => {
+    try {
+        const leaders = await User.aggregate([
+            { $match: { role: "user" } },
+            {
+                $project: {
+                    firstName: 1,
+                    lastName: 1,
+                    createdAt: 1,
+                    solvedCount: { $size: { $ifNull: ["$problemSolved", []] } },
+                },
+            },
+            { $sort: { solvedCount: -1, createdAt: 1 } },
+            { $limit: 50 },
+        ]);
+
+        return res.status(200).json(leaders);
+    } catch (error) {
+        return sendAuthError(res, error, 500);
+    }
+};
+
+const getAdminOverview = async (req, res) => {
+    try {
+        const [users, admins, problems, submissions, accepted] = await Promise.all([
+            User.countDocuments({ role: "user" }),
+            User.countDocuments({ role: "admin" }),
+            Problem.countDocuments(),
+            Submission.countDocuments(),
+            Submission.countDocuments({ status: "accepted" }),
+        ]);
+
+        return res.status(200).json({ users, admins, problems, submissions, accepted });
+    } catch (error) {
+        return sendAuthError(res, error, 500);
+    }
+};
+
+const getAllUsers = async (req, res) => {
+    try {
+        const users = await User.find({})
+            .select("firstName lastName emailId role problemSolved createdAt")
+            .sort({ createdAt: -1 });
+
+        return res.status(200).json(users.map((user) => ({
+            ...getSafeUser(user),
+            solvedCount: (user.problemSolved || []).length,
+            createdAt: user.createdAt,
+        })));
+    } catch (error) {
+        return sendAuthError(res, error, 500);
+    }
+};
+
+module.exports = {
+    register,
+    login,
+    logout,
+    adminRegister,
+    getCurrentUser,
+    getLeaderboard,
+    getAdminOverview,
+    getAllUsers,
+}

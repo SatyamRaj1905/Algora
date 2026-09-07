@@ -47,7 +47,10 @@ const userSchema = new Schema({
 
 userSchema.post('findOneAndDelete', async function (userInfo) {
     if (userInfo) {
-      await mongoose.model('submission').deleteMany({ userId: userInfo._id });
+      // Load the model when needed so cleanup also works in small scripts that
+      // imported User before Submission.
+      const Submission = mongoose.models.submission || require('./submission');
+      await Submission.deleteMany({ userId: userInfo._id });
     }
 });
 

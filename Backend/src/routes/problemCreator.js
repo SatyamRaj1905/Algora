@@ -2,7 +2,17 @@ const express = require('express');
 
 const problemRouter =  express.Router();
 const adminMiddleware = require("../middlewares/adminMiddleware");
-const {createProblem,updateProblem,deleteProblem,getProblemById,getAllProblem,solvedAllProblembyUser,submittedProblem} = require("../controllers/userProblem");
+const {
+    createProblem,
+    updateProblem,
+    deleteProblem,
+    getProblemById,
+    getProblemSolution,
+    getAdminProblemById,
+    getAllProblem,
+    solvedAllProblembyUser,
+    submittedProblem,
+} = require("../controllers/userProblem");
 const userMiddleware = require("../middlewares/usermiddleware");
 
 
@@ -10,10 +20,12 @@ const userMiddleware = require("../middlewares/usermiddleware");
 problemRouter.post("/create",adminMiddleware ,createProblem);
 problemRouter.put("/update/:id",adminMiddleware, updateProblem);
 problemRouter.delete("/delete/:id",adminMiddleware, deleteProblem);
+problemRouter.get("/admin/:id", adminMiddleware, getAdminProblemById);
 
-// Read
-problemRouter.get("/problemById/:id",userMiddleware,getProblemById);
-problemRouter.get("/getAllProblem",userMiddleware, getAllProblem);
+// Anyone can browse the problem list and read safe user-facing fields.
+problemRouter.get("/problemById/:id", getProblemById);
+problemRouter.get("/solution/:id", getProblemSolution);
+problemRouter.get("/getAllProblem", getAllProblem);
 problemRouter.get("/problemSolvedByUser",userMiddleware, solvedAllProblembyUser);
 problemRouter.get("/submittedProblem/:pid",userMiddleware,submittedProblem);
 
