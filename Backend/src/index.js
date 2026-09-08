@@ -27,7 +27,6 @@ allowedOrigins.push(
 
 app.use(cors({
     origin(origin, callback) {
-        // Requests without an Origin header include Postman and server-to-server calls.
         if (!origin || allowedOrigins.includes(origin)) {
             return callback(null, true);
         }
@@ -55,7 +54,6 @@ app.use("/user", authRouter);
 app.use("/problem", problemRouter);
 app.use("/submission", submissionRouter);
 
-// On a full-stack Render deployment, Express serves the built React app too.
 const frontendBuildPath = path.join(__dirname, "../../Frontend/dist");
 if (fs.existsSync(frontendBuildPath)) {
     app.use(express.static(frontendBuildPath));

@@ -29,8 +29,6 @@ const getErrorStatus = (error) => {
     return error instanceof CodeExecutionError ? 400 : 500;
 };
 
-// POST /submission/run/:id
-// Runs custom input when it is supplied; otherwise it checks all visible cases.
 const runCode = async (req, res) => {
     const requestBody = req.body || {};
 
@@ -66,8 +64,6 @@ const runCode = async (req, res) => {
     }
 };
 
-// POST /submission/submit/:id
-// Judges the code, stores the attempt, and updates problemSolved when accepted.
 const submitCode = async (req, res) => {
     const requestBody = req.body || {};
     let problem;
@@ -149,7 +145,6 @@ const submitCode = async (req, res) => {
             results: judgeResults,
         });
     } catch (error) {
-        // Compilation/runtime configuration errors are also useful submission history.
         if (
             problem
             && language

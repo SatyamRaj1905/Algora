@@ -18,7 +18,6 @@ class CodeExecutionError extends Error {
     }
 }
 
-// The frontend may send "cpp" or "js". The database stores one consistent name.
 const normalizeLanguage = (language = DEFAULT_LANGUAGE) => {
     const normalizedLanguage = String(language).trim().toLowerCase();
 
@@ -57,7 +56,6 @@ const validateCode = (code) => {
     }
 };
 
-// Judges normally ignore different line endings and spaces at line endings.
 const normalizeOutput = (output) => String(output ?? "")
     .replace(/\r\n/g, "\n")
     .trim()
@@ -71,7 +69,6 @@ const stopProcess = (childProcess) => {
     }
 };
 
-// spawn() is used without a shell so code/input cannot become a shell command.
 const runProcess = (command, args, options = {}) => new Promise((resolve, reject) => {
     const {
         cwd,
@@ -162,7 +159,7 @@ const runProcess = (command, args, options = {}) => new Promise((resolve, reject
     });
 
     childProcess.stdin.on("error", () => {
-        // The program may finish before reading stdin. That is not a judge error.
+
     });
     childProcess.stdin.end(String(input ?? ""));
 });
@@ -183,68 +180,6 @@ const getJavaClassName = (code) => {
     return publicClass?.[1] || firstClass?.[1] || "Main";
 };
 
-// Apple Clang (the compiler behind macOS's `g++` command) does not include
-// GNU's non-standard <bits/stdc++.h> file. This local compatibility header
-// keeps common competitive-programming submissions working on macOS.
-const createMacCppCompatibilityHeader = async (temporaryDirectory, code) => {
-    const usesBitsHeader = /^\s*#\s*include\s*<bits\/stdc\+\+\.h>/m.test(code);
-
-    if (process.platform !== "darwin" || !usesBitsHeader) {
-        return [];
-    }
-
-    const bitsDirectory = path.join(temporaryDirectory, "bits");
-    const headerPath = path.join(bitsDirectory, "stdc++.h");
-    const commonStandardHeaders = `
-#ifndef ALGORA_BITS_STDCPP_COMPATIBILITY_HEADER
-#define ALGORA_BITS_STDCPP_COMPATIBILITY_HEADER
-#include <algorithm>
-#include <array>
-#include <bitset>
-#include <cassert>
-#include <cctype>
-#include <cerrno>
-#include <chrono>
-#include <climits>
-#include <cmath>
-#include <complex>
-#include <cstdint>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <deque>
-#include <functional>
-#include <iomanip>
-#include <ios>
-#include <iostream>
-#include <iterator>
-#include <limits>
-#include <list>
-#include <map>
-#include <memory>
-#include <numeric>
-#include <queue>
-#include <random>
-#include <set>
-#include <sstream>
-#include <stack>
-#include <string>
-#include <tuple>
-#include <type_traits>
-#include <unordered_map>
-#include <unordered_set>
-#include <utility>
-#include <vector>
-#endif
-`;
-
-    await fs.mkdir(bitsDirectory);
-    await fs.writeFile(headerPath, commonStandardHeaders, "utf8");
-
-    // -I adds the temporary folder to Clang's angle-bracket include search.
-    return ["-I", temporaryDirectory];
-};
-
 const prepareProgram = async (temporaryDirectory, code, language) => {
     if (language === "c++") {
         const sourcePath = path.join(temporaryDirectory, "Main.cpp");
@@ -252,16 +187,10 @@ const prepareProgram = async (temporaryDirectory, code, language) => {
         const executablePath = path.join(temporaryDirectory, executableName);
 
         await fs.writeFile(sourcePath, code, "utf8");
-        const compatibilityArgs = await createMacCppCompatibilityHeader(
-            temporaryDirectory,
-            code,
-        );
-
         return {
             compileCommand: process.env.CPP_COMPILER || "g++",
             compileArgs: [
                 sourcePath,
-                ...compatibilityArgs,
                 "-std=c++17",
                 "-O2",
                 "-o",
@@ -398,7 +327,6 @@ const executeCode = async ({ code, language = DEFAULT_LANGUAGE, testCases = [] }
         throw new CodeExecutionError("testCases must be an array.", "invalid_test_cases");
     }
 
-    // mkdtemp safely creates a unique directory, so an extra uuid package is not needed.
     const temporaryDirectory = await fs.mkdtemp(path.join(os.tmpdir(), "algora-code-"));
 
     try {

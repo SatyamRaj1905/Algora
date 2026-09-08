@@ -34,7 +34,6 @@ const sendAuthError = (res, error, defaultStatus = 400) => {
 // Register
 const register = async (req, res) => {
     try {
-        // Data validation through mandatory fields
         validate(req.body);
 
         const {firstName, lastName, emailId, password, age} = req.body;
