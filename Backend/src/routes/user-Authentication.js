@@ -3,6 +3,7 @@ const authRouter =  express.Router();
 const {
     register,
     login,
+    adminLogin,
     logout,
     adminRegister,
     getCurrentUser,
@@ -15,6 +16,7 @@ const adminMiddleware = require("../middlewares/adminMiddleware")
 
 authRouter.post('/register', register);
 authRouter.post('/login', login);
+authRouter.post('/admin/login', adminLogin);
 authRouter.post('/logout', userMiddleware,  logout);
 authRouter.get('/me', userMiddleware, getCurrentUser);
 authRouter.get('/leaderboard', getLeaderboard);

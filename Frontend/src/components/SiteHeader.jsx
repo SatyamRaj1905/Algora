@@ -43,12 +43,6 @@ const SiteHeader = () => {
                             {item.label}
                         </Link>
                     ))}
-                    <Link
-                        className="border border-amber/30 bg-amber/10 px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-amber transition hover:bg-amber hover:text-void"
-                        to={isAdmin ? "/admin" : "/admin/signin"}
-                    >
-                        Admin
-                    </Link>
                 </nav>
 
                 <div className="hidden items-center gap-2 md:flex">
@@ -99,13 +93,6 @@ const SiteHeader = () => {
                                 {item.label}
                             </Link>
                         ))}
-                        <Link
-                            className="border border-amber/30 bg-amber/10 px-3 py-3 font-mono text-xs font-bold uppercase tracking-[0.12em] text-amber"
-                            onClick={() => setOpen(false)}
-                            to={isAdmin ? "/admin" : "/admin/signin"}
-                        >
-                            Admin
-                        </Link>
                         {user ? (
                             <>
                                 <Link

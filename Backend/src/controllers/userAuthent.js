@@ -60,8 +60,7 @@ const register = async (req, res) => {
     }
 }
 
-// Login 
-const login = async (req,res)=>{
+const loginWithRole = async (req, res, requiredRole) => {
     try{
         const {emailId, password} = req.body;
 
@@ -80,6 +79,9 @@ const login = async (req,res)=>{
         if(!match)
             throw new Error("Invalid Credentials");
 
+        if(requiredRole && user.role !== requiredRole)
+            throw new Error("Invalid Credentials");
+
         const token =  jwt.sign({_id:user._id , emailId:emailId, role:user.role},process.env.JWT_KEY,{expiresIn: 60*60});
         res.cookie('token', token, getCookieOptions());
         res.status(200).json({
@@ -90,7 +92,14 @@ const login = async (req,res)=>{
     catch(err){
         return sendAuthError(res, new Error("Invalid Credentials"), 401);
     }
-}
+};
+
+// Login
+const login = (req, res) => loginWithRole(req, res);
+
+// Admin login uses the same response for an unknown account, an incorrect
+// password, and a valid account without the admin role.
+const adminLogin = (req, res) => loginWithRole(req, res, "admin");
 
 // Logout
 const logout = async(req,res)=>{
@@ -222,6 +231,7 @@ const getAllUsers = async (req, res) => {
 module.exports = {
     register,
     login,
+    adminLogin,
     logout,
     adminRegister,
     getCurrentUser,

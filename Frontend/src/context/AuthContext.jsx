@@ -29,16 +29,11 @@ export const AuthProvider = ({ children }) => {
     }, []);
 
     const login = async (credentials, requiredRole) => {
-        const data = await apiRequest("/user/login", {
+        const path = requiredRole === "admin" ? "/user/admin/login" : "/user/login";
+        const data = await apiRequest(path, {
             method: "POST",
             body: JSON.stringify(credentials),
         });
-
-        if (requiredRole && data.user.role !== requiredRole) {
-            await apiRequest("/user/logout", { method: "POST" });
-            setUser(null);
-            throw new Error("This account does not have admin access.");
-        }
 
         setUser(data.user);
         return data.user;
