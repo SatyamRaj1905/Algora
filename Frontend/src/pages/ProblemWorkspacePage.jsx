@@ -39,7 +39,7 @@ const ProblemWorkspacePage = ({ problemId }) => {
     const [problem, setProblem] = useState(null);
     const [language, setLanguage] = useState("c++");
     const [code, setCode] = useState(fallbackCode["c++"]);
-    const [chatOpen, setChatOpen] = useState(false);
+    const [chatOpen, setChatOpen] = useState(() => new URLSearchParams(window.location.search).get("tab") === "ai");
     const chatTab = useRef(null);
     const [runMode, setRunMode] = useState("tests");
     const [customInput, setCustomInput] = useState("");

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiRequest } from "../api/client";
-import { ArrowRightIcon, CheckIcon, CodeIcon, PlayIcon, SendIcon, TerminalIcon } from "../components/icons";
+import { ArrowRightIcon, CheckIcon, CodeIcon, PlayIcon, SendIcon, SparklesIcon, TerminalIcon } from "../components/icons";
 import { Badge, DifficultyBadge, Panel, buttonStyles } from "../components/ui";
 import { Link } from "../hooks/useRouter";
 
@@ -19,6 +19,12 @@ const workflow = [
     },
     {
         number: "03",
+        title: "Ask AI for a hint",
+        text: "Ask Gemini why a test might fail or how to speed up a loop.",
+        icon: SparklesIcon,
+    },
+    {
+        number: "04",
         title: "Submit & improve",
         text: "Sign in when you are ready to save attempts and climb the board.",
         icon: SendIcon,
@@ -26,19 +32,21 @@ const workflow = [
 ];
 
 const HomePage = () => {
-    const [featuredProblems, setFeaturedProblems] = useState([]);
+    const [problems, setProblems] = useState([]);
+    const featuredProblems = problems.slice(0, 3);
+    const chatProblem = problems.find((problem) => problem.difficulty === "easy") || problems[0];
 
     useEffect(() => {
         apiRequest("/problem/getAllProblem")
-            .then((problems) => setFeaturedProblems(problems.slice(0, 3)))
-            .catch(() => setFeaturedProblems([]));
+            .then(setProblems)
+            .catch(() => setProblems([]));
     }, []);
 
     return (
         <div className="overflow-hidden">
             <section className="relative border-b border-line">
                 <div className="pointer-events-none absolute inset-0 opacity-30 [background-image:linear-gradient(rgba(183,255,90,0.07)_1px,transparent_1px),linear-gradient(90deg,rgba(183,255,90,0.07)_1px,transparent_1px)] [background-size:38px_38px]" />
-                <div className="relative mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:px-8 lg:py-28">
+                <div className="relative mx-auto grid max-w-7xl gap-12 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:px-8 lg:py-20">
                     <div>
                         <Badge><span className="mr-2 h-1.5 w-1.5 animate-pulse bg-mint" /> Practice system online</Badge>
                         <h1 className="mt-7 max-w-3xl text-4xl font-semibold leading-[1.05] tracking-[-0.04em] text-paper sm:text-6xl lg:text-7xl">
@@ -46,45 +54,59 @@ const HomePage = () => {
                             <span className="block text-mint">Better logic.</span>
                         </h1>
                         <p className="mt-6 max-w-xl text-base leading-7 text-muted sm:text-lg sm:leading-8">
-                            A focused coding arena for deliberate practice. Explore problems, run ideas instantly, and turn every accepted solution into progress.
+                            Run your code against test cases. When you get stuck, ask Gemini for a hint based on the problem and your latest code.
                         </p>
                         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                             <Link className={buttonStyles("primary", "min-h-12 px-5")} to="/problems">
                                 Explore problems <ArrowRightIcon />
                             </Link>
-                            <Link className={buttonStyles("secondary", "min-h-12 px-5")} to="/signup">
-                                Create free account
-                            </Link>
+                            {chatProblem ? (
+                                <Link className={buttonStyles("secondary", "min-h-12 px-5")} to={`/problems/${chatProblem._id}?tab=ai`}>
+                                    <SparklesIcon className="text-mint" /> Try AI chat
+                                </Link>
+                            ) : (
+                                <Link className={buttonStyles("secondary", "min-h-12 px-5")} to="/signup">
+                                    Create free account
+                                </Link>
+                            )}
                         </div>
                         <div className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-xs text-muted">
-                            {["Browse as a guest", "Run before signing in", "Track every accepted solution"].map((item) => (
+                            {["Practice as a guest", "Get hints in the editor", "Track your progress"].map((item) => (
                                 <span className="flex items-center gap-2" key={item}><CheckIcon className="text-mint" size={15} /> {item}</span>
                             ))}
                         </div>
                     </div>
 
-                    <div className="relative mx-auto w-full max-w-xl lg:mx-0 lg:justify-self-end">
-                        <div className="absolute -inset-8 bg-mint/5 blur-3xl" />
+                    <div className="relative mx-auto w-full min-w-0 max-w-xl lg:mx-0 lg:justify-self-end">
+                        <div className="absolute -inset-4 bg-mint/5 blur-3xl lg:-inset-8" />
                         <Panel className="relative shadow-[12px_12px_0_rgba(183,255,90,0.08)]">
                             <div className="flex items-center justify-between border-b border-line px-4 py-3">
                                 <div className="flex gap-1.5"><span className="h-2 w-2 bg-red-400" /><span className="h-2 w-2 bg-amber" /><span className="h-2 w-2 bg-mint" /></div>
                                 <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted">two-sum.js</span>
                             </div>
-                            <div className="overflow-x-auto p-5 font-mono text-xs leading-7 sm:p-7 sm:text-sm">
+                            <div className="overflow-x-auto px-4 py-5 font-mono text-[10px] leading-6 min-[360px]:text-[11px] sm:px-6 sm:text-sm sm:leading-6">
                                 <p><span className="text-[#c792ea]">const</span> <span className="text-mint-soft">twoSum</span> = (nums, target) ={">"} {"{"}</p>
-                                <p className="pl-5"><span className="text-[#c792ea]">const</span> seen = <span className="text-[#82aaff]">new</span> Map();</p>
-                                <p className="pl-5 text-muted">// one clear pass</p>
-                                <p className="pl-5"><span className="text-[#c792ea]">for</span> (<span className="text-[#c792ea]">let</span> i = <span className="text-amber">0</span>; i {"<"} nums.length; i++) {"{"}</p>
-                                <p className="pl-10"><span className="text-[#c792ea]">const</span> need = target - nums[i];</p>
-                                <p className="pl-10"><span className="text-[#c792ea]">if</span> (seen.has(need))</p>
-                                <p className="pl-14"><span className="text-[#c792ea]">return</span> [seen.get(need), i];</p>
-                                <p className="pl-10">seen.set(nums[i], i);</p>
-                                <p className="pl-5">{"}"}</p>
+                                <p className="pl-4"><span className="text-[#c792ea]">const</span> seen = <span className="text-[#82aaff]">new</span> Map();</p>
+                                <p className="pl-4"><span className="text-[#c792ea]">for</span> (<span className="text-[#c792ea]">let</span> i = <span className="text-amber">0</span>; i {"<"} nums.length; i++) {"{"}</p>
+                                <p className="pl-8"><span className="text-[#c792ea]">const</span> need = target - nums[i];</p>
+                                <p className="-mx-4 bg-mint/10 pl-12 shadow-[inset_2px_0_var(--color-mint)] sm:-mx-6 sm:pl-14"><span className="text-[#c792ea]">if</span> (seen.has(need))</p>
+                                <p className="pl-12"><span className="text-[#c792ea]">return</span> [seen.get(need), i];</p>
+                                <p className="pl-8">seen.set(nums[i], i);</p>
+                                <p className="pl-4">{"}"}</p>
                                 <p>{"}"};</p>
                             </div>
                             <div className="flex items-center justify-between border-t border-line bg-void px-4 py-3">
                                 <span className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.12em] text-mint"><span className="h-1.5 w-1.5 bg-mint" /> 8 / 8 passed</span>
                                 <span className="font-mono text-[10px] text-muted">42 ms</span>
+                            </div>
+                            <div className="border-t border-line bg-panel-soft p-4 sm:px-6 sm:py-5">
+                                <p className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-mint">
+                                    <SparklesIcon size={16} /> AI chat example
+                                </p>
+                                <p className="mt-3 font-medium text-paper">Why check the map before adding the number?</p>
+                                <p className="mt-1.5 text-sm leading-6 text-muted">
+                                    Each pair needs two different indices. If the target is <code className="text-mint-soft">6</code>, adding <code className="text-mint-soft">3</code> first would let it match itself.
+                                </p>
                             </div>
                         </Panel>
                     </div>
@@ -97,7 +119,7 @@ const HomePage = () => {
                         <p className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-mint">How it works</p>
                         <h2 className="mt-3 text-3xl font-semibold tracking-tight text-paper sm:text-4xl">Think in Logic. Prove It in Code.</h2>
                     </div>
-                    <div className="mt-10 grid border-l border-t border-line md:grid-cols-3">
+                    <div className="mt-10 grid border-l border-t border-line sm:grid-cols-2 lg:grid-cols-4">
                         {workflow.map((item) => {
                             const ItemIcon = item.icon;
                             return (
