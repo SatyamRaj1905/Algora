@@ -14,6 +14,7 @@ const {
     submittedProblem,
 } = require("../controllers/userProblem");
 const userMiddleware = require("../middlewares/usermiddleware");
+const chat = require("../controllers/problemChat");
 
 
 // Create, Update and Delete 
@@ -24,6 +25,7 @@ problemRouter.get("/admin/:id", adminMiddleware, getAdminProblemById);
 
 // Anyone can browse the problem list and read safe user-facing fields.
 problemRouter.get("/problemById/:id", getProblemById);
+problemRouter.post("/chat/:id", chat);
 problemRouter.get("/solution/:id", getProblemSolution);
 problemRouter.get("/getAllProblem", getAllProblem);
 problemRouter.get("/problemSolvedByUser",userMiddleware, solvedAllProblembyUser);

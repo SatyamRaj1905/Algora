@@ -44,6 +44,13 @@ export const SendIcon = (props) => (
     <Icon {...props}><path d="m22 2-7 20-4-9-9-4 20-7Z" /><path d="M22 2 11 13" /></Icon>
 );
 
+export const SparklesIcon = (props) => (
+    <Icon {...props}>
+        <path d="m10 4 2.2 6.8L19 13l-6.8 2.2L10 22l-2.2-6.8L1 13l6.8-2.2Z" />
+        <path d="M19 2v6m-3-3h6" />
+    </Icon>
+);
+
 export const TrophyIcon = (props) => (
     <Icon {...props}><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0V4Z" /><path d="M7 6H4v2a4 4 0 0 0 4 4M17 6h3v2a4 4 0 0 1-4 4" /></Icon>
 );

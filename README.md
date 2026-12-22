@@ -22,6 +22,7 @@ Unlike a UI-only clone, Algora implements the complete practice loop: browse a p
 
 - **Three-language judge** — execute JavaScript, C++17, and Java with compile, runtime, code-size, and output limits.
 - **Guest-friendly practice** — browse the problem library and run code against visible cases or custom input without an account.
+- **AI chat** — ask Gemini 3.5 Flash-Lite about your current problem and editor code.
 - **Persistent submissions** — authenticated users can submit against visible and hidden test cases, review recent attempts, and build a solved archive.
 - **Progress and rankings** — personal dashboard, submission history, acceptance statistics, and a public leaderboard based on unique problems solved.
 - **Admin workspace** — create, edit, and delete problems, validate reference solutions before publishing, view platform metrics, and manage admin accounts.
@@ -37,6 +38,7 @@ flowchart LR
     B -->|JSON API + HTTP-only cookie| C[Express API]
     C --> D[(MongoDB)]
     C --> E[(Redis)]
+    C -->|AI chat| J[Gemini 3.5 Flash-Lite]
     C --> F[Submission Judge]
     F --> G[Node.js]
     F --> H[g++ / C++17]
@@ -67,11 +69,10 @@ npm run install:all
 ### 2. Create local environment files
 
 ```bash
-cp Backend/.env.example Backend/.env
-cp Frontend/.env.example Frontend/.env
+test -f Backend/.env || cp Backend/.env.example Backend/.env
 ```
 
-Configure `Backend/.env` with your own services and secrets:
+Configure `Backend/.env` with your services and secrets. Shell variables and deployment secrets take priority.
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
@@ -79,11 +80,12 @@ Configure `Backend/.env` with your own services and secrets:
 | `FRONTEND_URL` | Yes for local development | Allowed frontend origin, normally `http://localhost:5173` |
 | `DB_CONNECT_STRING` | Yes | MongoDB connection string |
 | `JWT_KEY` | Yes | Private key used to sign authentication tokens |
+| `GOOGLE_API_KEY` | For AI chat | Server-side Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey) |
 | `REDIS_URL` | Recommended | Complete Redis connection URL |
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_USERNAME`, `REDIS_PASS`, `REDIS_TLS` | Alternative | Discrete Redis settings when `REDIS_URL` is not used |
 | `NODE_ENV` | Yes | Use `development` locally and `production` in deployment |
 
-`Frontend/.env` defaults to:
+Vite defaults to the local API during development. To override it, put the following in `Frontend/.env.development.local` and change the URL as needed.
 
 ```env
 VITE_API_URL=http://localhost:3000
@@ -109,7 +111,7 @@ Open [http://localhost:5173](http://localhost:5173). The API is available at [ht
 
 ### 4. Create the first admin
 
-Add these private values to `Backend/.env`:
+Add these private values to `Backend/.env`.
 
 ```env
 ADMIN_FIRST_NAME=YourName
@@ -158,6 +160,7 @@ Open [http://localhost:3000](http://localhost:3000). MongoDB and Redis remain ex
 | Public | `GET` | `/user/leaderboard` | View the top users by unique solves |
 | Public | `GET` | `/problem/getAllProblem` | Browse published problems |
 | Public | `GET` | `/problem/problemById/:id` | Load a problem workspace |
+| Public | `POST` | `/problem/chat/:id` | Ask about the current editor code and problem, limited to five requests per IP per minute |
 | Public | `POST` | `/submission/run/:id` | Run code with visible cases or custom input |
 | User | `GET` | `/user/me` | Load the authenticated profile and statistics |
 | User | `POST` | `/submission/submit/:id` | Judge and save a submission |
@@ -198,7 +201,7 @@ The included `render.yaml` defines a Docker web service with a `/health` check. 
 
 1. Push the repository to GitHub.
 2. Create a new Render Blueprint from the repository.
-3. Enter `DB_CONNECT_STRING` and `REDIS_URL` as secret environment variables.
+3. Enter `DB_CONNECT_STRING`, `REDIS_URL` and `GOOGLE_API_KEY` as secret environment variables. For an existing service, [add the new key manually](setup.md#production-on-render).
 4. Let Render generate `JWT_KEY` and build the root `Dockerfile`.
 5. Confirm that `/health` reports the API, database, and Redis as connected.
 

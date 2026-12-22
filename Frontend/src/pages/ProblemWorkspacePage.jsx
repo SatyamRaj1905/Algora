@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { apiRequest } from "../api/client";
+import ProblemChat from "../components/ProblemChat";
 import { useAuth } from "../context/AuthContext";
 import { navigate } from "../hooks/useRouter";
 import {
@@ -8,6 +9,7 @@ import {
     CodeIcon,
     PlayIcon,
     SendIcon,
+    SparklesIcon,
 } from "../components/icons";
 import {
     Badge,
@@ -37,6 +39,8 @@ const ProblemWorkspacePage = ({ problemId }) => {
     const [problem, setProblem] = useState(null);
     const [language, setLanguage] = useState("c++");
     const [code, setCode] = useState(fallbackCode["c++"]);
+    const [chatOpen, setChatOpen] = useState(false);
+    const chatTab = useRef(null);
     const [runMode, setRunMode] = useState("tests");
     const [customInput, setCustomInput] = useState("");
     const [result, setResult] = useState(null);
@@ -194,9 +198,33 @@ const ProblemWorkspacePage = ({ problemId }) => {
             </div>
 
             <div className="grid gap-4 xl:grid-cols-[minmax(340px,0.8fr)_minmax(520px,1.2fr)]">
-                <Panel className="min-w-0">
-                    <div className="border-b border-line bg-panel-soft px-5 py-3 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-muted">Problem statement</div>
-                    <div className="p-5 sm:p-6">
+                <Panel className={`min-w-0 ${chatOpen ? "self-start xl:sticky xl:top-20" : ""}`}>
+                    <div className="flex border-b border-line bg-panel-soft font-mono text-[10px] font-bold uppercase tracking-[0.12em] xl:h-[61px]">
+                        <button
+                            className={`border-b-2 px-4 py-4 uppercase tracking-[inherit] ${chatOpen ? "border-transparent text-muted hover:text-paper" : "border-mint text-mint"}`}
+                            aria-pressed={!chatOpen}
+                            onClick={() => setChatOpen(false)}
+                        >
+                            Problem statement
+                        </button>
+                        <button
+                            ref={chatTab}
+                            className={`flex scroll-mt-20 items-center gap-2 border-b-2 px-4 py-4 uppercase tracking-[inherit] ${chatOpen ? "border-mint text-mint" : "border-transparent text-paper hover:text-mint"}`}
+                            aria-pressed={chatOpen}
+                            onClick={() => setChatOpen(true)}
+                        >
+                            <SparklesIcon className="text-mint" size={15} /> AI chat
+                        </button>
+                    </div>
+                    <ProblemChat
+                        key={language}
+                        active={chatOpen}
+                        problem={problem}
+                        language={language}
+                        languageName={languageNames[language] || language}
+                        code={code}
+                    />
+                    <div hidden={chatOpen} className="p-5 sm:p-6">
                         <p className="whitespace-pre-wrap text-sm leading-7 text-paper/90">{problem.description}</p>
 
                         <div className="mt-8">
@@ -259,8 +287,21 @@ const ProblemWorkspacePage = ({ problemId }) => {
                 <div className="min-w-0 space-y-4">
                     <Panel>
                         <div className="flex flex-col gap-3 border-b border-line bg-panel-soft p-3 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-muted"><CodeIcon size={16} /> Editor</div>
+                            <div className="flex items-center justify-between gap-4 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-muted">
+                                <span className="flex items-center gap-2"><CodeIcon size={16} /> Editor</span>
+                                <button
+                                    className="flex min-h-9 items-center gap-2 px-2 uppercase tracking-[inherit] text-mint hover:text-mint-soft xl:hidden"
+                                    onClick={() => {
+                                        setChatOpen(true);
+                                        chatTab.current.scrollIntoView();
+                                        chatTab.current.focus({ preventScroll: true });
+                                    }}
+                                >
+                                    <SparklesIcon size={15} /> Ask AI
+                                </button>
+                            </div>
                             <select
+                                aria-label="Editor language"
                                 className="min-h-9 border border-line bg-void px-3 font-mono text-xs text-paper focus:border-mint"
                                 value={language}
                                 onChange={(event) => changeLanguage(event.target.value)}

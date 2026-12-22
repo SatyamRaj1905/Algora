@@ -1,6 +1,6 @@
+require("./config/env");
 const express = require("express");
 const app = express();
-require("dotenv").config();
 const main = require("./config/db");
 const redisClient = require('./config/redis');
 const cors = require("cors");
@@ -18,6 +18,8 @@ const allowedOrigins = (process.env.FRONTEND_URL || "http://localhost:5173")
 
 if (process.env.RENDER_EXTERNAL_URL) {
     allowedOrigins.push(process.env.RENDER_EXTERNAL_URL);
+    // Render forwards requests through its reverse proxy.
+    app.set("trust proxy", 1);
 }
 
 allowedOrigins.push(

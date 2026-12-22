@@ -85,6 +85,14 @@ const runProcess = (command, args, options = {}) => new Promise((resolve, reject
 
     const childProcess = spawn(command, args, {
         cwd,
+        // Compilers and submissions should never inherit the API's credentials.
+        env: {
+            PATH: process.env.PATH,
+            HOME: cwd,
+            JAVA_HOME: process.env.JAVA_HOME,
+            SystemRoot: process.env.SystemRoot,
+            LANG: process.env.LANG,
+        },
         shell: false,
         windowsHide: true,
         stdio: ["pipe", "pipe", "pipe"],
@@ -370,6 +378,7 @@ const executeCode = async ({ code, language = DEFAULT_LANGUAGE, testCases = [] }
 module.exports = {
     CodeExecutionError,
     DEFAULT_LANGUAGE,
+    MAX_CODE_BYTES,
     executeCode,
     normalizeLanguage,
 };

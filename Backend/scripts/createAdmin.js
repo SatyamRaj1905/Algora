@@ -1,9 +1,8 @@
+require("../src/config/env");
 const mongoose = require("mongoose");
 const bcrypt = require("bcrypt");
 const validate = require("../src/utils/validator");
 const User = require("../src/models/user");
-
-require("dotenv").config();
 
 const createFirstAdmin = async () => {
     const firstName = process.env.ADMIN_FIRST_NAME;

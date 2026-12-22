@@ -28,7 +28,7 @@ const getPublicPage = (pathname) => {
     if (pathname === "/submissions") return <ProtectedRoute><SubmissionsPage /></ProtectedRoute>;
 
     const problemMatch = pathname.match(/^\/problems\/([^/]+)$/);
-    if (problemMatch) return <ProblemWorkspacePage problemId={problemMatch[1]} />;
+    if (problemMatch) return <ProblemWorkspacePage key={problemMatch[1]} problemId={problemMatch[1]} />;
 
     return <NotFoundPage />;
 };
